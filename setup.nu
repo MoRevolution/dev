@@ -431,7 +431,7 @@ def "main status" [
 }
 
 # Run full setup (packages + files + init + post-install)
-def main [
+def "main all" [
     --dry-run (-n)  # Preview without making changes
     --personal (-p)  # Include personal packages
     --config (-c): path = $CONFIG  # Config file path
@@ -453,4 +453,13 @@ def main [
     main post-install --dry-run=$dry_run --config $config
 
     print $"\n(ansi green_bold)Done!(ansi reset)"
+}
+
+# Run full setup (same as `all`)
+def main [
+    --dry-run (-n)  # Preview without making changes
+    --personal (-p)  # Include personal packages
+    --config (-c): path = $CONFIG  # Config file path
+] {
+    main all --dry-run=$dry_run --personal=$personal --config $config
 }

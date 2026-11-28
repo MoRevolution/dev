@@ -42,7 +42,20 @@ alias ld = lazydocker
 
 # Run this repo's setup.nu from anywhere (config.nu is a symlink into the repo)
 def --wrapped dev [...args] {
-    nu ($nu.config-path | path expand | path dirname | path dirname | path join setup.nu) ...$args
+    let setup = $nu.config-path | path expand | path dirname | path dirname | path join setup.nu
+    # bare `dev` shows help; `dev all` runs everything
+    let args = if ($args | is-empty) { [--help] } else { $args }
+    if ($args | any {|a| $a in [-h --help] }) {
+        # drop the Command Type / Input/output types footer from nushell's help page
+        FORCE_COLOR=1 nu $setup ...$args
+        | lines
+        | take until {|l| $l | ansi strip | str starts-with "Command Type" }
+        | str join "\n"
+        | str trim --right
+        | print
+    } else {
+        nu $setup ...$args
+    }
 }
 
 # Create a directory and cd into it

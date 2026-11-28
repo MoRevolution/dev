@@ -45,4 +45,6 @@ post-install steps can have an `unless` check (like `gh auth status`), so rerunn
 
 ## after setup
 
-restart your terminal and set nushell as default: `chsh -s (which nu)` on unix, or set it in windows terminal settings.
+restart your terminal. post-install makes nushell your default shell on unix; on windows, set it in windows terminal settings.
+
+from then on `dev` runs `setup.nu` from any directory (`dev status`, `dev files`, `dev all` for everything). plain `dev` shows the help.

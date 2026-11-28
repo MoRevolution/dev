@@ -45,7 +45,15 @@ setopt SHARE_HISTORY
 # Functions
 # Run this repo's setup.nu from anywhere (~/.zshrc is a symlink into the repo)
 dev() {
-    nu "${${:-$HOME/.zshrc}:A:h:h}/setup.nu" "$@"
+    local setup="${${:-$HOME/.zshrc}:A:h:h}/setup.nu"
+    # bare `dev` shows help; `dev all` runs everything
+    (( $# == 0 )) && set -- --help
+    if (( ${@[(I)(-h|--help)]} )); then
+        # drop the Command Type / Input/output types footer from nushell's help page
+        FORCE_COLOR=1 nu "$setup" "$@" | sed '/Command Type/,$d' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+    else
+        nu "$setup" "$@"
+    fi
 }
 
 mkcd() {
