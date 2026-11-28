@@ -373,12 +373,13 @@ def "main post-install" [
         } else if $dry_run {
             print $"  (ansi cyan)○ ($name_padded)(ansi reset) (ansi dark_gray)($step.run)(ansi reset)"
         } else {
-            print $"  ◌ ($name_padded) running..."
+            # Overwrite the running line; if the step printed anything, the result lands below it
+            print $"  ◌ ($name_padded) running... " --no-newline
             try {
                 nu -c $step.run
-                print $"  (ansi green)✓ ($name_padded) ok(ansi reset)"
+                print $"(char cr)(ansi erase_line)  (ansi green)✓ ($name_padded) ok(ansi reset)"
             } catch {
-                print $"  (ansi red)✗ ($name_padded) failed(ansi reset)"
+                print $"(char cr)(ansi erase_line)  (ansi red)✗ ($name_padded) failed(ansi reset)"
             }
         }
     }
