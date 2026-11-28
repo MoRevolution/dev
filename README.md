@@ -10,7 +10,7 @@ to get started...
 
 ## get nushell first
 
-**windows:** `winget install Nushell.Nushell`
+**windows:** `winget install Nushell.Nushell`, and turn on Developer Mode (Settings > System > For developers) so the setup can make symlinks
 
 **macos / wsl:** install [homebrew](https://brew.sh), then `brew install nushell`
 
@@ -20,9 +20,9 @@ to get started...
 nu setup.nu                      # run everything
 nu setup.nu packages             # install tools
 nu setup.nu init                 # generate starship/zoxide init files
-nu setup.nu files                # copy configs to the right place
+nu setup.nu files                # symlink configs into place
 nu setup.nu post-install         # gh auth, fnm lts, default shell, wallpaper
-nu setup.nu status               # see what's installed
+nu setup.nu status               # see what's installed, linked, and done
 ```
 
 add `--dry-run` to preview without doing anything.
@@ -37,9 +37,11 @@ everything lives in `config.toml` — edit it to swap in your own. mine are pret
 - **windows** — terminal, powertoys, autohotkey
 - **personal** (add `--personal` flag) — zotero, sioyek, etc., the stuff you wouldn't want on a work laptop
 
-## what gets copied
+## what gets linked
 
-anything you put in the `[files]` section of `config.toml` gets copied to the right place per platform. i have all my configs under `files/` so everything there that matters get copied over
+anything in the `[files]` section of `config.toml` gets symlinked to the right place per platform, so editing the live config edits the repo too. if something's already sitting at a destination it gets moved to `~/.dev-backup/<timestamp>/` first, nothing gets overwritten.
+
+post-install steps can have an `unless` check (like `gh auth status`), so rerunning setup doesn't ask you to log in again.
 
 ## after setup
 

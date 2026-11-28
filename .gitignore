@@ -1,11 +1,13 @@
 .DS_Store
 *.dll
-*.retry
-*.vagrant
 *.zip
-config.yml
-roles*
-hosts
+*.log
 __pycache__/
 Archive/
 .stfolder
+
+# Entire CLI session hooks
+.entire/
+.github/hooks/
+.opencode/
+.pi/
