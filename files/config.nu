@@ -40,6 +40,11 @@ alias ld = lazydocker
 
 # --- Custom commands ---
 
+# Run this repo's setup.nu from anywhere (config.nu is a symlink into the repo)
+def --wrapped dev [...args] {
+    nu ($nu.config-path | path expand | path dirname | path dirname | path join setup.nu) ...$args
+}
+
 # Create a directory and cd into it
 def --env mkcd [path: string] {
     mkdir $path

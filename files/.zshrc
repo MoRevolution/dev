@@ -43,6 +43,11 @@ setopt HIST_IGNORE_SPACE
 setopt SHARE_HISTORY
 
 # Functions
+# Run this repo's setup.nu from anywhere (~/.zshrc is a symlink into the repo)
+dev() {
+    nu "${${:-$HOME/.zshrc}:A:h:h}/setup.nu" "$@"
+}
+
 mkcd() {
     mkdir -p "$1" && cd "$1"
 }
