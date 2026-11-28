@@ -119,3 +119,9 @@ def entire-local [] {
         (["", "# Entire local-only setup", ...$missing, ""] | str join "\n") | save --append $exclude
     }
 }
+
+# Opt-in: run the opencode TUI through TFormula for LaTeX rendering.
+# Plain `opencode` stays unwrapped (TFormula misreads $VAR ... $VAR in code as math).
+def --wrapped ocm [...args] {
+    ^tformula --stability-ms 0 -- opencode ...$args
+}
