@@ -23,6 +23,7 @@ nu setup.nu init                 # generate starship/zoxide init files
 nu setup.nu files                # symlink configs into place
 nu setup.nu post-install         # gh auth, fnm lts, default shell, wallpaper
 nu setup.nu status               # see what's installed, linked, and done
+nu setup.nu update               # git pull, add anything new, upgrade everything
 ```
 
 add `--dry-run` to preview without doing anything.

@@ -98,14 +98,18 @@ def pkg-install [manager: string, id: string, args?: string, --cask] {
 def pkg-install-batch [manager: string, ids: list<string>, --cask] {
     match $manager {
         "brew" => {
-            # brew 7 won't load anything from a third-party tap until it's trusted
-            let tapped = $ids | where {|id| ($id | split row "/" | length) == 3 }
-            if ($tapped | is-not-empty) {
-                try { if $cask { ^brew trust --quiet --cask ...$tapped } else { ^brew trust --quiet --formula ...$tapped } }
-            }
+            brew-trust $ids --cask=$cask
             try { if $cask { ^brew install --cask ...$ids } else { ^brew install ...$ids } }
         }
         "apt" => { try { ^sudo apt install -y ...$ids } }
+    }
+}
+
+# brew 7 won't load anything from a third-party tap until it's trusted
+def brew-trust [ids: list<string>, --cask] {
+    let tapped = $ids | where {|id| ($id | split row "/" | length) == 3 }
+    if ($tapped | is-not-empty) {
+        try { if $cask { ^brew trust --quiet --cask ...$tapped } else { ^brew trust --quiet --formula ...$tapped } }
     }
 }
 
@@ -436,6 +440,65 @@ def "main post-install" [
                 print $"(char cr)(ansi erase_line)  (ansi red)✗ ($name_padded) failed(ansi reset)"
             }
         }
+    }
+}
+
+# Pull this repo, install and link anything new, then upgrade every package
+def "main update" [
+    --dry-run (-n)
+    --personal (-p)  # Include personal packages
+    --config (-c): path = $CONFIG
+    --no-pull  # Skip git pull
+] {
+    if not $no_pull and not $dry_run {
+        print "── Pull ──"
+        let before = ^git -C $REPO rev-parse HEAD | str trim
+        try { ^git -C $REPO pull --ff-only } catch {
+            print $"(ansi yellow)pull failed, carrying on with the local copy(ansi reset)"
+        }
+        # nu parsed this file before the pull, so rerun it if the pull changed it
+        if (^git -C $REPO diff --quiet $before HEAD -- setup.nu | complete).exit_code != 0 {
+            nu ($REPO | path join setup.nu) update --no-pull --personal=$personal --config $config
+            return
+        }
+        print ""
+    }
+
+    print "── Packages ──"
+    main packages --dry-run=$dry_run --personal=$personal --config $config
+
+    print "\n── Files ──"
+    main files --dry-run=$dry_run --config $config
+
+    print "\n── Upgrade ──"
+    let platform = get-platform
+    let manager = get-manager $platform
+    try {
+        match $manager {
+            "brew" => {
+                if $dry_run {
+                    ^brew outdated
+                } else {
+                    let entries = pkg-entries (open $config) $platform $manager $personal
+                    brew-trust ($entries | where not cask | get id)
+                    brew-trust ($entries | where cask | get id) --cask
+                    ^brew upgrade
+                }
+            }
+            "winget" => {
+                if $dry_run {
+                    ^winget upgrade
+                } else {
+                    ^winget upgrade --all --accept-source-agreements --accept-package-agreements --silent
+                }
+            }
+            "apt" => {
+                ^sudo apt update
+                if $dry_run { ^apt list --upgradable } else { ^sudo apt upgrade -y }
+            }
+        }
+    } catch {
+        print $"(ansi yellow)some upgrades failed, see above(ansi reset)"
     }
 }
 
