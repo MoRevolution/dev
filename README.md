@@ -1,6 +1,6 @@
 # dev
 
-i've had to set up 9 laptops/vms over the past 3 years (4 in the past 5 months as of april 2026, don't ask why), and i'm tired. this is my attempt to semi-automate that and make myself less irritable.
+i've had to set up 9 laptops over the past 3 years (4 in the past 5 months as of april 2026, don't ask why), and i'm tired. this is my attempt to semi-automate that and make myself less irritable.
 
 > **note:** i haven't tested this as much on wsl or other linux flavors so feel free to open an issue or a PR
 
