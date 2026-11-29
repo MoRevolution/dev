@@ -2,9 +2,7 @@
 
 i've had to set up 9 laptops/vms over the past 3 years (4 in the past 5 months as of april 2026, don't ask why), and i'm tired. this is my attempt to semi-automate that and make myself less irritable.
 
-> **note** nushell 0.111 has a [bug](https://github.com/nushell/nushell/issues/17719) where `nu setup.nu -h` shows duplicated subcommands. fixed in 0.112.1, but not on brew yet as of me writing this
-
-> **another note:** i haven't tested this as much on wsl or other linux flavors so feel free to open an issue or a PR
+> **note:** i haven't tested this as much on wsl or other linux flavors so feel free to open an issue or a PR
 
 to get started...
 
@@ -30,7 +28,7 @@ add `--dry-run` to preview without doing anything.
 
 ## what gets installed
 
-everything lives in `config.toml` — edit it to swap in your own. mine are pretty basic right now and i'll probably keep adding to it.
+everything lives in `config.toml` — edit it to swap in your own. mine are pretty basic right now and i'll probably keep adding to it. a package installs on whichever platforms it has an id for (`windows`, `brew` for macos + wsl, or just `macos` / `wsl`), and packages from third-party brew taps get trusted one by one as they install, since brew 7 won't touch them otherwise.
 
 - **everywhere** — git, nushell, starship, uv, gh, fnm, fzf, fd, zoxide, ripgrep, etc.
 - **unix** — TFormula, tmux, htop, neovim
@@ -48,4 +46,4 @@ post-install steps can have an `unless` check (like `gh auth status`), so rerunn
 
 restart your terminal. post-install makes nushell your default shell on unix; on windows, set it in windows terminal settings.
 
-from then on `dev` runs `setup.nu` from any directory (`dev status`, `dev files`, `dev all` for everything). plain `dev` shows the help.
+from then on `dev` runs `setup.nu` from any directory (`dev status`, `dev update`, `dev all` for everything). plain `dev` shows the help.
