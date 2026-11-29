@@ -4,46 +4,52 @@ i've had to set up 9 laptops over the past 3 years (4 in the past 5 months as of
 
 > **note:** i haven't tested this as much on wsl or other linux flavors so feel free to open an issue or a PR
 
-to get started...
-
 ## get nushell first
 
 **windows:** `winget install Nushell.Nushell`, and turn on Developer Mode (Settings > System > For developers) so the setup can make symlinks
 
 **macos / wsl:** install [homebrew](https://brew.sh), then `brew install nushell`
 
-## run the setup script
+## run the setup
+
+clone this somewhere you're happy to leave it, since all the configs end up pointing back into the repo. then from inside it:
 
 ```nushell
-nu setup.nu                      # run everything
-nu setup.nu packages             # install tools
-nu setup.nu init                 # generate starship/zoxide init files
-nu setup.nu files                # symlink configs into place
-nu setup.nu post-install         # gh auth, fnm lts, default shell, wallpaper
-nu setup.nu status               # see what's installed, linked, and done
-nu setup.nu update               # git pull, add anything new, upgrade everything
+nu setup.nu --dry-run    # see what it would do
+nu setup.nu              # actually do it
 ```
 
-add `--dry-run` to preview without doing anything.
+on unix it'll ask if you want nushell as your default shell. i always say yes, but you don't have to (the setup runs on nushell either way). restart your terminal once it's done.
+
+## after that, use `dev`
+
+you only need `nu setup.nu` the first time. part of the setup links my shell config (`config.nu` for nushell, `.zshrc` for zsh), and that's where `dev` comes from. it's just `setup.nu` but runnable from anywhere:
+
+```nushell
+dev                     # show help
+dev status              # see what's installed, linked, and done
+dev update              # git pull, add anything new, upgrade everything
+dev all                 # rerun the whole setup
+dev packages            # install tools
+dev files               # symlink configs into place
+dev init                # regenerate starship/zoxide init files
+dev post-install        # gh auth, fnm lts, default shell, wallpaper
+```
+
+`--dry-run` previews anything, and `--personal` pulls in the personal packages too. if you'd rather keep your own shell config, take `config.nu` and `.zshrc` out of `[files]` in `config.toml` and add `alias dev = nu ~/path/to/dev/setup.nu` to yours (you lose the help-by-default thing, but that's about it).
 
 ## what gets installed
 
-everything lives in `config.toml` — edit it to swap in your own. mine are pretty basic right now and i'll probably keep adding to it. a package installs on whichever platforms it has an id for (`windows`, `brew` for macos + wsl, or just `macos` / `wsl`), and packages from third-party brew taps get trusted one by one as they install, since brew 7 won't touch them otherwise.
+everything lives in `config.toml`, so swap in your own stuff there. a package installs on whatever platforms it has an id for (`windows`, `brew` for macos + wsl, or just `macos` / `wsl`). anything from a third-party brew tap gets trusted as it installs, since brew 7 won't touch it otherwise.
 
-- **everywhere** — git, nushell, starship, uv, gh, fnm, fzf, fd, zoxide, ripgrep, etc.
-- **unix** — TFormula, tmux, htop, neovim
-- **macos** — aerospace, ghostty, Hex, DropCode
-- **windows** — terminal, powertoys, autohotkey
-- **personal** (add `--personal` flag) — zotero, sioyek, etc., the stuff you wouldn't want on a work laptop
+- **everywhere:** git, nushell, starship, uv, gh, fnm, fzf, fd, zoxide, ripgrep, etc.
+- **unix:** TFormula, tmux, htop, neovim, opencode
+- **macos:** aerospace, ghostty, Hex, DropCode
+- **windows:** terminal, powertoys, autohotkey
+- **personal** (`--personal`): zotero, sioyek, etc., the stuff you wouldn't want on a work laptop
 
 ## what gets linked
 
-anything in the `[files]` section of `config.toml` gets symlinked to the right place per platform, so editing the live config edits the repo too. if something's already sitting at a destination it gets moved to `~/.dev-backup/<timestamp>/` first, nothing gets overwritten.
+anything under `[files]` in `config.toml` gets symlinked to wherever it belongs on that platform, so editing the live config is editing the repo. if something's already there it gets moved to `~/.dev-backup/<timestamp>/` first, so you won't lose anything.
 
-post-install steps can have an `unless` check (like `gh auth status`), so rerunning setup doesn't ask you to log in again.
-
-## after setup
-
-restart your terminal. post-install makes nushell your default shell on unix; on windows, set it in windows terminal settings.
-
-from then on `dev` runs `setup.nu` from any directory (`dev status`, `dev update`, `dev all` for everything). plain `dev` shows the help.
+post-install steps can check whether they're already done (like `gh auth status`), so rerunning the setup won't make you log in again. they can also ask before running, which is how the default shell one works.
