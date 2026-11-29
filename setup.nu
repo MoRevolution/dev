@@ -224,9 +224,9 @@ def post-steps [cfg: record, platform: string] {
     | flatten
     | each {|s|
         if ($s.step | describe | str starts-with "record") {
-            { name: $s.name, run: $s.step.run, unless: ($s.step | get -o unless) }
+            { name: $s.name, run: $s.step.run, unless: ($s.step | get -o unless), ask: ($s.step | get -o ask) }
         } else {
-            { name: $s.name, run: $s.step, unless: null }
+            { name: $s.name, run: $s.step, unless: null, ask: null }
         }
     }
 }
@@ -441,7 +441,11 @@ def "main post-install" [
             print $"  (ansi dark_gray)✓ ($name_padded) done(ansi reset)"
         } else if $dry_run {
             print $"  (ansi cyan)○ ($name_padded)(ansi reset) (ansi dark_gray)($step.run)(ansi reset)"
+        } else if $step.ask != null and (try { input $"  ? ($name_padded) ($step.ask) [y/N] " } catch { "" } | str trim | str lowercase) != "y" {
+            # Replace the question line, as the running line below does
+            print $"(ansi -e '1A')(char cr)(ansi erase_line)  (ansi dark_gray)○ ($name_padded) skipped(ansi reset)"
         } else {
+            if $step.ask != null { print -n $"(ansi -e '1A')(char cr)(ansi erase_line)" }
             # Overwrite the running line; if the step printed anything, the result lands below it
             print $"  ◌ ($name_padded) running... " --no-newline
             try {

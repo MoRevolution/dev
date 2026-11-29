@@ -85,8 +85,9 @@ vscode = { windows = "~/AppData/Roaming/Code/User", wsl = "~/.config/Code/User",
 # =============================================================================
 # Post-install
 # =============================================================================
-# A step is a command, or { run, unless } where `unless` is a nu snippet that
-# skips the step when it exits 0 without printing `false`.
+# A step is a command, or { run, unless, ask } where `unless` is a nu snippet that
+# skips the step when it exits 0 without printing `false`, and `ask` is a yes/no
+# question that has to be answered yes before the step runs.
 
 [post_install.all]
 fnm_lts = { run = "fnm install --lts", unless = "fnm list | str contains lts-latest" }
@@ -100,7 +101,7 @@ ahk_startup = { run = 'powershell -Command "$WshShell = New-Object -ComObject WS
 
 [post_install.unix]
 tformula = { run = "npm install -g tformula --allow-scripts=node-pty --allow-scripts=sharp", unless = "which tformula | is-not-empty" }
-default_shell = { run = 'let p = (which nu | get 0.path); if $p not-in (open /etc/shells | lines) { $p | sudo tee -a /etc/shells }; chsh -s $p', unless = '$env.SHELL | str ends-with "/nu"' }
+default_shell = { run = 'let p = (which nu | get 0.path); if $p not-in (open /etc/shells | lines) { $p | sudo tee -a /etc/shells }; chsh -s $p', unless = '$env.SHELL | str ends-with "/nu"', ask = "make nushell your default shell?" }
 plannotator = { run = "curl -fsSL https://plannotator.ai/install.sh | bash", unless = "which plannotator | is-not-empty" }
 
 [post_install.macos]

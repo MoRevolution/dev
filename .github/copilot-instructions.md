@@ -25,7 +25,7 @@ Dotfiles + cross-platform dev environment setup, written in Nushell.
 - A package installs wherever it has an id: `windows` (winget), `brew` (macOS + WSL), or `macos` / `wsl` for one platform. Table names under `[packages]` are only grouping, except `personal` (needs `--personal`).
 - File destinations are a path, a `{platform = path}` record (`unix` = macOS + WSL), or a list of those. `{name}` expands from `[paths]`; `{nu}` is `$nu.default-config-dir`.
 - A file or a whole directory can be linked. Anything already at a destination is moved to `~/.dev-backup/<timestamp>/` first.
-- Post-install steps are a command string or `{ run, unless }`. `unless` is a nu snippet; the step is skipped when it exits 0 without printing `false`.
+- Post-install steps are a command string or `{ run, unless, ask }`. `unless` is a nu snippet; the step is skipped when it exits 0 without printing `false`. `ask` is a yes/no question asked before the step runs (no terminal counts as no).
 
 ## Key patterns
 
