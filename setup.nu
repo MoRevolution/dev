@@ -99,9 +99,9 @@ def pkg-install-batch [manager: string, ids: list<string>, --cask] {
     match $manager {
         "brew" => {
             brew-trust $ids --cask=$cask
-            try { if $cask { ^brew install --cask ...$ids } else { ^brew install ...$ids } }
+            run-dimmed { if $cask { ^brew install --cask ...$ids } else { ^brew install ...$ids } } | ignore
         }
-        "apt" => { try { ^sudo apt install -y ...$ids } }
+        "apt" => { run-dimmed { ^sudo apt install -y ...$ids } | ignore }
     }
 }
 
@@ -109,8 +109,21 @@ def pkg-install-batch [manager: string, ids: list<string>, --cask] {
 def brew-trust [ids: list<string>, --cask] {
     let tapped = $ids | where {|id| ($id | split row "/" | length) == 3 }
     if ($tapped | is-not-empty) {
-        try { if $cask { ^brew trust --quiet --cask ...$tapped } else { ^brew trust --quiet --formula ...$tapped } }
+        run-dimmed { if $cask { ^brew trust --quiet --cask ...$tapped } else { ^brew trust --quiet --formula ...$tapped } } | ignore
     }
+}
+
+# Run a command with its output indented and dimmed under our own lines. Returns whether it
+# succeeded. Piped output loses brew's live progress bars but keeps one line per step.
+def run-dimmed [cmd: closure] {
+    try {
+        with-env { HOMEBREW_NO_ENV_HINTS: 1 } {
+            do $cmd o+e>| lines | each {|l|
+                print $"    (ansi dark_gray)($l | split row "\r" | last | ansi strip)(ansi reset)"
+            } | ignore
+        }
+        true
+    } catch { false }
 }
 
 # Column width that fits the longest name, and at least PAD.
@@ -301,9 +314,7 @@ def "main packages" [
             print $"(char cr)  (ansi red)✗ ($name_padded) failed(ansi reset)        "
             $failed_count = $failed_count + 1
             let log = ([($result.stdout | default "") ($result.stderr | default "")] | str join "\n" | str trim)
-            if (not ($log | is-empty)) {
-                print $"    (ansi dark_gray)($log)(ansi reset)"
-            }
+            $log | lines | each {|l| print $"    (ansi dark_gray)($l | ansi strip)(ansi reset)" } | ignore
         }
     }
 
@@ -473,32 +484,26 @@ def "main update" [
     print "\n── Upgrade ──"
     let platform = get-platform
     let manager = get-manager $platform
-    try {
-        match $manager {
-            "brew" => {
-                if $dry_run {
-                    ^brew outdated
-                } else {
-                    let entries = pkg-entries (open $config) $platform $manager $personal
-                    brew-trust ($entries | where not cask | get id)
-                    brew-trust ($entries | where cask | get id) --cask
-                    ^brew upgrade
-                }
-            }
-            "winget" => {
-                if $dry_run {
-                    ^winget upgrade
-                } else {
-                    ^winget upgrade --all --accept-source-agreements --accept-package-agreements --silent
-                }
-            }
-            "apt" => {
-                ^sudo apt update
-                if $dry_run { ^apt list --upgradable } else { ^sudo apt upgrade -y }
-            }
-        }
-    } catch {
-        print $"(ansi yellow)some upgrades failed, see above(ansi reset)"
+    if $manager == "brew" and not $dry_run {
+        let entries = pkg-entries (open $config) $platform $manager $personal
+        brew-trust ($entries | where not cask | get id)
+        brew-trust ($entries | where cask | get id) --cask
+    }
+    let ok = match [$manager $dry_run] {
+        ["brew" true] => (run-dimmed { ^brew outdated })
+        ["brew" false] => (run-dimmed { ^brew upgrade })
+        ["winget" true] => (run-dimmed { ^winget upgrade })
+        ["winget" false] => (run-dimmed { ^winget upgrade --all --accept-source-agreements --accept-package-agreements --silent })
+        ["apt" true] => (run-dimmed { ^sudo apt update; ^apt list --upgradable })
+        ["apt" false] => (run-dimmed { ^sudo apt update; ^sudo apt upgrade -y })
+        _ => false
+    }
+    if $dry_run {
+        print $"\n  (ansi cyan)○ the packages above would be upgraded(ansi reset)"
+    } else if $ok {
+        print $"\n  (ansi green)✓ everything upgraded(ansi reset)"
+    } else {
+        print $"\n  (ansi red)✗ some upgrades failed, see above(ansi reset)"
     }
 }
 
