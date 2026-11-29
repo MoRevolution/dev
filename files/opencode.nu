@@ -2,7 +2,7 @@
 # Loaded via config.nu: source ($nu.default-config-dir | path join "opencode.nu")
 # Web UI:  opencode-web start [--open] | open | stop | restart | status | log
 # TUI:     plain opencode; `ocm` in config.nu runs it through tformula for LaTeX
-# Requires: opencode v2 (brew: anomalyco/tap/opencode); tformula is optional
+# Requires: opencode v2 (brew: anomalyco/tap/opencode-v2); tformula is optional
 
 def _opencode-service-url [] {
     let out = (^opencode service start | str trim)

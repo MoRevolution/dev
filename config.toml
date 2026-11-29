@@ -20,7 +20,7 @@ ripgrep = { windows = "BurntSushi.ripgrep.MSVC", brew = "ripgrep" }
 lazygit = { windows = "JesseDuffield.Lazygit", brew = "lazygit" }
 lazydocker = { windows = "JesseDuffield.Lazydocker", brew = "lazydocker" }
 bat = { windows = "sharkdp.bat", brew = "bat" }
-opencode = { brew = "anomalyco/tap/opencode" }
+opencode = { brew = "anomalyco/tap/opencode-v2" }
 claude_code = { windows = "Anthropic.ClaudeCode", macos = "claude-code" }
 entire = { macos = "entireio/tap/entire", brew_cask = true }
 tmux = { brew = "tmux" }
@@ -39,7 +39,7 @@ powertoys = { windows = "Microsoft.PowerToys" }
 flow_launcher = { windows = "Flow-Launcher.Flow-Launcher" }
 sevenzip = { windows = "7zip.7zip" }
 autohotkey = { windows = "AutoHotkey.AutoHotkey" }
-aerospace = { macos = "nikitabobko/tap/aerospace" }
+aerospace = { macos = "nikitabobko/tap/aerospace", brew_cask = true }
 ghostty = { macos = "ghostty" }
 alt_tab = { macos = "alt-tab" }
 hex = { macos = "anomalyco/tap/hex", brew_cask = true }

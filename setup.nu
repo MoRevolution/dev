@@ -53,15 +53,28 @@ def get-manager [platform: string] {
 def installed-pkgs [manager: string] {
     match $manager {
         "winget" => (^winget list --disable-interactivity | lines)
-        "brew" => (^brew list --full-name | lines)
+        # `brew list` spends ~2s starting up; the Cellar and Caskroom folders hold the same names
+        "brew" => {
+            let prefix = which brew | get 0.path | path dirname | path dirname
+            ["Cellar" "Caskroom"]
+            | each {|d| $prefix | path join $d }
+            | where { path exists }
+            | each {|d| ls -s $d | get name }
+            | flatten
+        }
         "apt" => (^dpkg-query -W -f '${Package}\n' | lines)
     } | str lowercase
 }
 
 def pkg-is-installed [installed: list<string>, manager: string, id: string] {
     let id = $id | str lowercase
-    # winget list is a table, so the id can sit anywhere in a row
-    if $manager == "winget" { $installed | any {|row| $row | str contains $id } } else { $id in $installed }
+    match $manager {
+        # winget list is a table, so the id can sit anywhere in a row
+        "winget" => ($installed | any {|row| $row | str contains $id })
+        # Cellar/Caskroom folders use the bare name, without the tap
+        "brew" => (($id | split row "/" | last) in $installed)
+        _ => ($id in $installed)
+    }
 }
 
 def pkg-install [manager: string, id: string, args?: string, --cask] {
@@ -78,6 +91,27 @@ def pkg-install [manager: string, id: string, args?: string, --cask] {
         }
         "apt" => { ^sudo apt install -y $id | complete }
     }
+}
+
+# Install several packages in one call so brew can download them in parallel. Output goes
+# straight to the terminal; whatever fails is left for the caller to retry one by one.
+def pkg-install-batch [manager: string, ids: list<string>, --cask] {
+    match $manager {
+        "brew" => {
+            # brew 7 won't load anything from a third-party tap until it's trusted
+            let tapped = $ids | where {|id| ($id | split row "/" | length) == 3 }
+            if ($tapped | is-not-empty) {
+                try { if $cask { ^brew trust --quiet --cask ...$tapped } else { ^brew trust --quiet --formula ...$tapped } }
+            }
+            try { if $cask { ^brew install --cask ...$ids } else { ^brew install ...$ids } }
+        }
+        "apt" => { try { ^sudo apt install -y ...$ids } }
+    }
+}
+
+# Column width that fits the longest name, and at least PAD.
+def name-width [names: list<string>] {
+    $names | each { str length } | append ($PAD - 2) | math max | $in + 2
 }
 
 # Packages with an id for this platform, as {name, id, args, cask, installed}.
@@ -205,24 +239,44 @@ def "main packages" [
 
     let entries = pkg-entries (open $config) $platform $manager $personal
 
+    let missing = $entries | where not installed
+    let pad = name-width $entries.name
+
     print $"Packages  \((ansi cyan)($platform)(ansi reset) / (ansi cyan)($manager)(ansi reset)\)\n"
 
-    if (not $dry_run and $manager == "brew" and ($entries | any { not $in.installed })) {
+    if (not $dry_run and $manager == "brew" and ($missing | is-not-empty)) {
         print $"  (ansi dark_gray)updating brew cache...(ansi reset)" --no-newline
         ^brew update out+err> /dev/null
         print $"(char cr)  (ansi dark_gray)brew cache updated     (ansi reset)"
     }
+
+    # brew and apt take the whole batch at once; anything still missing after that goes
+    # through the one-at-a-time path below, which shows its error
+    let batch_installed = if (not $dry_run and $manager != "winget" and ($missing | is-not-empty)) {
+        for group in ($missing | group-by {|e| $e.cask | into string } | values) {
+            pkg-install-batch $manager $group.id --cask=($group.0.cask)
+        }
+        let now = installed-pkgs $manager
+        print ""
+        $missing | where {|e| pkg-is-installed $now $manager $e.id } | get name
+    } else { [] }
 
     mut installed_count = 0
     mut skipped_count = 0
     mut failed_count = 0
 
     for entry in $entries {
-        let name_padded = ($entry.name | fill -w $PAD -c ' ' -a l)
+        let name_padded = ($entry.name | fill -w $pad -c ' ' -a l)
 
         if $entry.installed {
             print $"  (ansi dark_gray)✓ ($name_padded) skip(ansi reset)"
             $skipped_count = $skipped_count + 1
+            continue
+        }
+
+        if $entry.name in $batch_installed {
+            print $"  (ansi green)✓ ($name_padded) installed(ansi reset)"
+            $installed_count = $installed_count + 1
             continue
         }
 
@@ -399,8 +453,9 @@ def "main status" [
     print "\n── Packages ──"
     if $manager != null {
         let entries = pkg-entries $cfg $platform $manager $personal
+        let pad = name-width $entries.name
         for entry in $entries {
-            let name_padded = ($entry.name | fill -w $PAD -c ' ' -a l)
+            let name_padded = ($entry.name | fill -w $pad -c ' ' -a l)
             if $entry.installed {
                 print $"  (ansi green)✓(ansi reset) ($name_padded) (ansi dark_gray)installed(ansi reset)"
             } else {
@@ -418,11 +473,13 @@ def "main status" [
     }
 
     print "\n── Post-install ──"
-    for step in (post-steps $cfg $platform) {
+    # checks like `gh auth status` take most of a second, so run them side by side
+    let steps = post-steps $cfg $platform | par-each --keep-order {|s| $s | insert done (step-done $s) }
+    for step in $steps {
         let name_padded = ($step.name | fill -w $PAD -c ' ' -a l)
         if $step.unless == null {
             print $"  (ansi dark_gray)· ($name_padded) no check(ansi reset)"
-        } else if (step-done $step) {
+        } else if $step.done {
             print $"  (ansi green)✓(ansi reset) ($name_padded) (ansi dark_gray)done(ansi reset)"
         } else {
             print $"  (ansi red)✗(ansi reset) ($name_padded) (ansi dark_gray)pending(ansi reset)"
