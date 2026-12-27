@@ -165,15 +165,17 @@ def expand-vars [dest: string, paths: record, platform: string] {
     }
 }
 
-# Every {source, dest} symlink this platform should have.
-def file-links [cfg: record, platform: string] {
+# Every {source, dest} symlink this platform should have. Sources are relative to the config file.
+def file-links [config: path, platform: string] {
+    let cfg = open $config
+    let root = $config | path expand | path dirname
     let paths = $cfg | get -o paths | default {} | upsert nu $nu.default-config-dir
     $cfg.files | transpose source dests | each {|e|
         let entries = if (($e.dests | describe) =~ '^(list|table)') { $e.dests } else { [$e.dests] }
         $entries
         | each {|d| for-platform $d $platform } | flatten | compact
         | each {|d| expand-vars $d $paths $platform } | compact
-        | each {|d| { source: ($REPO | path join $e.source), dest: ($d | path expand --no-symlink) } }
+        | each {|d| { source: ($root | path join $e.source), dest: ($d | path expand --no-symlink) } }
     } | flatten
 }
 
@@ -331,13 +333,13 @@ def "main files" [
 
     print $"Files  \((ansi cyan)($platform)(ansi reset)\)\n"
 
-    for link in (file-links (open $config) $platform) {
+    for link in (file-links $config $platform) {
         let dest = tilde $link.dest
         let state = link-state $link.source $link.dest
         if $state == "linked" {
             print $"  (ansi dark_gray)✓ ($dest)(ansi reset)"
         } else if $state == "no source" {
-            print $"  (ansi red)✗ ($dest)(ansi reset) (ansi dark_gray)($link.source | path relative-to $REPO) not found(ansi reset)"
+            print $"  (ansi red)✗ ($dest)(ansi reset) (ansi dark_gray)(tilde $link.source) not found(ansi reset)"
         } else if $dry_run {
             let note = if $state == "not linked" { "back up + link" } else { "link" }
             print $"  (ansi cyan)○ ($dest)(ansi reset) (ansi dark_gray)($note)(ansi reset)"
@@ -434,7 +436,7 @@ def "main post-install" [
         return
     }
 
-    cd $REPO
+    cd ($config | path expand | path dirname)
     for step in $steps {
         let name_padded = ($step.name | fill -w $PAD -c ' ' -a l)
         if (step-done $step) {
@@ -538,7 +540,7 @@ def "main status" [
     }
 
     print "\n── Files ──"
-    for link in (file-links $cfg $platform) {
+    for link in (file-links $config $platform) {
         let state = link-state $link.source $link.dest
         let mark = if $state == "linked" { $"(ansi green)✓" } else { $"(ansi red)✗" }
         print $"  ($mark)(ansi reset) (tilde $link.dest) (ansi dark_gray)($state)(ansi reset)"
@@ -546,6 +548,7 @@ def "main status" [
 
     print "\n── Post-install ──"
     # checks like `gh auth status` take most of a second, so run them side by side
+    cd ($config | path expand | path dirname)
     let steps = post-steps $cfg $platform | par-each --keep-order {|s| $s | insert done (step-done $s) }
     for step in $steps {
         let name_padded = ($step.name | fill -w $PAD -c ' ' -a l)

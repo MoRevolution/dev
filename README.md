@@ -40,7 +40,7 @@ dev post-install        # gh auth, fnm lts, default shell, wallpaper
 
 ## what gets installed
 
-everything lives in `config.toml`, so swap in your own stuff there. a package installs on whatever platforms it has an id for (`windows`, `brew` for macos + wsl, or just `macos` / `wsl`). anything from a third-party brew tap gets trusted as it installs, since brew 7 won't touch it otherwise.
+everything lives in `config.toml`, so swap in your own stuff there. anything that can't be public goes in a second config, with its files next to it: `dev all --config ~/path/to/config.toml`. a package installs on whatever platforms it has an id for (`windows`, `brew` for macos + wsl, or just `macos` / `wsl`). anything from a third-party brew tap gets trusted as it installs, since brew 7 won't touch it otherwise.
 
 - **everywhere:** git, nushell, starship, uv, gh, fnm, fzf, fd, zoxide, ripgrep, etc.
 - **unix:** TFormula, tmux, htop, neovim, opencode
