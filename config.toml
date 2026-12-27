@@ -50,6 +50,17 @@ sioyek = { windows = "ahrm.sioyek", macos = "sioyek" }
 tectonic = { brew = "tectonic" }
 
 # =============================================================================
+# Always-on box (`dev box`)
+# =============================================================================
+# `agents` can be any of claude, codex and devin. Each one gets every server in [box.mcp].
+
+[box]
+agents = ["claude", "codex", "devin"]
+
+[box.mcp]
+playwright = ["playwright-mcp", "--headless", "--browser", "chromium"]
+
+# =============================================================================
 # Config files
 # =============================================================================
 # Each source is symlinked to its destinations. A destination is a path, a
@@ -76,7 +87,7 @@ vscode = { windows = "~/AppData/Roaming/Code/User", wsl = "~/.config/Code/User",
 
 # Agent instructions + skills (see files/agent/README.md)
 "files/agent/CLAUDE.md" = "~/.claude/CLAUDE.md"
-"files/agent/baseline.instructions.md" = ["{vscode}/prompts/baseline.instructions.md", "~/.claude/baseline.instructions.md"]
+"files/agent/baseline.instructions.md" = ["{vscode}/prompts/baseline.instructions.md", "~/.claude/baseline.instructions.md", { linux = "~/.codex/AGENTS.md" }]
 "files/agent/python.instructions.md" = ["{vscode}/prompts/python.instructions.md", "~/.claude/python.instructions.md"]
 "files/agent/writing-style" = ["~/.copilot/skills/writing-style", "~/.claude/skills/writing-style"]
 "files/agent/git-writing" = ["~/.copilot/skills/git-writing", "~/.claude/skills/git-writing"]

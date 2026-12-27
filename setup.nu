@@ -4,6 +4,8 @@ const REPO = path self .
 const CONFIG = path self config.toml
 const PAD = 22
 
+source box.nu
+
 # =============================================================================
 # Platform detection stuffs
 # =============================================================================
@@ -578,8 +580,11 @@ def "main all" [
     print "\n── Files ──"
     main files --dry-run=$dry_run --config $config
 
-    print "\n── Init ──"
-    main init --dry-run=$dry_run
+    # These files are for the shell config linked above, which another config doesn't have
+    if $config == $CONFIG {
+        print "\n── Init ──"
+        main init --dry-run=$dry_run
+    }
 
     print "\n── Post-install ──"
     main post-install --dry-run=$dry_run --config $config

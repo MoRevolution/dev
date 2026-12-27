@@ -5,12 +5,14 @@ Dotfiles + cross-platform dev environment setup, written in Nushell.
 ## Structure
 
 - `setup.nu` — main setup script. Installs packages, symlinks config files, generates shell init files, runs post-install steps, and reports all of that with `status`. Supports `--dry-run` and `--personal` flags.
+- `box.nu` — `dev box` (always-on Orca server on Ubuntu) and `dev worker-access`. `setup.nu` sources it. Each step has a `done` check that also decides whether running it worked.
 - `config.toml` — declarative manifest: packages, file links (source → per-platform destination), path shortcuts, post-install steps.
 - `files/` — config files that get symlinked into place:
   - `starship.toml` — Starship prompt theme
   - `env.nu` — Nushell environment config (PATH, fnm)
   - `config.nu` — Nushell shell config (aliases, custom commands, sources starship.nu/zoxide.nu)
   - `aerospace.toml` — AeroSpace tiling WM config (macOS only)
+  - `box/` — units, firewall and the `worker` command that `dev box` installs
   - `agent/` — agent instructions and skills (see `files/agent/README.md`)
   - `.gitconfig`, `Media Keys.ahk`, wallpapers, etc.
 

@@ -1,0 +1,8 @@
+[Unit]
+Description=Pause the worker VM when idle
+
+[Service]
+Type=oneshot
+Environment=PATH=/home/linuxbrew/.linuxbrew/bin:/usr/bin:/bin
+# Every `worker run` shares this lock, so a pause can't land during one.
+ExecStart=/usr/bin/flock --nonblock --conflict-exit-code 0 %h/.local/state/worker/lock %h/.local/bin/worker pause-if-idle
