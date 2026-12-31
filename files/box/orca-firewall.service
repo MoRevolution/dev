@@ -1,0 +1,12 @@
+[Unit]
+Description=Allow the Orca port only over Tailscale
+Before=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/orca-firewall.nft
+
+[Install]
+WantedBy=multi-user.target

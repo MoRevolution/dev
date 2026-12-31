@@ -1,0 +1,8 @@
+table inet orca
+delete table inet orca
+table inet orca {
+  chain input {
+    type filter hook input priority -10; policy accept;
+    iifname != { "lo", "tailscale0" } tcp dport 6768 drop
+  }
+}
