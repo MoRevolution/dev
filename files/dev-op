@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+unset OP_CONNECT_HOST OP_CONNECT_TOKEN
+OP_SERVICE_ACCOUNT_TOKEN=$(<"$HOME/.config/dev-op/token")
+export OP_SERVICE_ACCOUNT_TOKEN
+exec /usr/bin/op "$@"

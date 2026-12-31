@@ -67,6 +67,7 @@ vscode = { windows = "~/AppData/Roaming/Code/User", wsl = "~/.config/Code/User",
 "files/opencode.nu" = { unix = "{nu}/opencode.nu" }
 "files/.zshrc" = { unix = "~/.zshrc" }
 "files/pdfpad.py" = { unix = "~/.local/bin/pdfpad" }
+"files/dev-op" = { linux = "~/.local/bin/dev-op" }
 "files/aerospace.toml" = { macos = "~/.config/aerospace/aerospace.toml" }
 "files/ghostty.config" = { macos = "~/.config/ghostty/config" }
 "files/Wallpaper.jpg" = { windows = "~/Pictures/Wallpaper.jpg", macos = "~/Pictures/Wallpaper.jpg" }
