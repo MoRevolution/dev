@@ -202,12 +202,12 @@ def make-link [source: string, dest: string] {
     }
 }
 
-# Move whatever is at dest into ~/.dev-backup/<stamp>/, keeping its path under home.
-def backup [dest: string, stamp: string] {
+# Back up dest under ~/.dev-backup/<stamp>/, preserving its path relative to home.
+def backup [dest: string, stamp: string, --copy] {
     let rel = try { $dest | path relative-to $nu.home-dir } catch { $dest | path basename }
     let target = $nu.home-dir | path join ".dev-backup" $stamp $rel
     mkdir ($target | path dirname)
-    mv $dest $target
+    if $copy { cp $dest $target } else { mv $dest $target }
     $target
 }
 
@@ -216,6 +216,39 @@ def tilde [p: string] { $p | str replace $nu.home-dir "~" }
 # =============================================================================
 # Post-install
 # =============================================================================
+
+# Hooks and permissions are ordered. Keep existing entries and append missing ones.
+def overlay-value [current, desired] {
+    let kind = $desired | describe
+    if ($kind | str starts-with "record") {
+        $desired | transpose key value | reduce --fold ($current | default {}) {|field, result|
+            let key = [$field.key] | into cell-path
+            $result | upsert $key (overlay-value ($result | get -o $key) $field.value)
+        }
+    } else if $kind =~ '^(list|table)' {
+        $desired | reduce --fold ($current | default []) {|entry, result|
+            if $entry in $result { $result } else { $result | append $entry }
+        }
+    } else {
+        $desired
+    }
+}
+
+def apply-overlays [overlays: record, --check] {
+    for file in ($overlays | transpose source dest) {
+        let dest = $file.dest | path expand
+        let exists = $dest | path exists
+        let current = if $exists { open $dest }
+        let desired = open ($REPO | path join $file.source)
+        let merged = overlay-value $current $desired
+        if $exists and $merged == $current { continue }
+        if $check { return false }
+        if $exists { backup $dest (date now | format date "%Y%m%d-%H%M%S-%f") --copy | ignore }
+        mkdir ($dest | path dirname)
+        $merged | save -f $dest
+    }
+    true
+}
 
 def post-steps [cfg: record, platform: string] {
     let post = $cfg | get -o post_install | default {}
@@ -226,7 +259,8 @@ def post-steps [cfg: record, platform: string] {
         if ($s.step | describe | str starts-with "record") {
             {
                 name: $s.name,
-                run: $s.step.run,
+                overlays: $s.step.overlays?,
+                run: ($s.step.run? | default "merge overlays"),
                 unless: ($s.step | get -o unless),
                 ask: ($s.step | get -o ask),
                 interactive: ($s.step | get -o interactive | default false),
@@ -238,6 +272,7 @@ def post-steps [cfg: record, platform: string] {
 }
 
 def step-done [step: record] {
+    if $step.overlays? != null { return (apply-overlays $step.overlays --check) }
     if $step.unless == null { return false }
     let result = ^nu -c $step.unless | complete
     $result.exit_code == 0 and ($result.stdout | str trim) != "false"
@@ -453,7 +488,9 @@ def "main post-install" [
         } else {
             if $step.ask != null { print -n $"(ansi -e '1A')(char cr)(ansi erase_line)" }
             print $"  ◌ ($name_padded) running..."
-            let ok = if $step.interactive {
+            let ok = if $step.overlays? != null {
+                apply-overlays $step.overlays
+            } else if $step.interactive {
                 try { nu -c $step.run; true } catch { false }
             } else {
                 run-dimmed { ^nu -c $step.run }
@@ -558,7 +595,7 @@ def "main status" [
     let steps = post-steps $cfg $platform | par-each --keep-order {|s| $s | insert done (step-done $s) }
     for step in $steps {
         let name_padded = ($step.name | fill -w $PAD -c ' ' -a l)
-        if $step.unless == null {
+        if $step.unless == null and $step.overlays? == null {
             print $"  (ansi dark_gray)· ($name_padded) no check(ansi reset)"
         } else if $step.done {
             print $"  (ansi green)✓(ansi reset) ($name_padded) (ansi dark_gray)done(ansi reset)"

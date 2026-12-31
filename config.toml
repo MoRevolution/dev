@@ -26,6 +26,7 @@ entire = { macos = "entireio/tap/entire", brew_cask = true }
 tmux = { brew = "tmux" }
 htop = { brew = "htop" }
 neovim = { brew = "neovim" }
+bun = { linux = "oven-sh/bun/bun" }
 gcc = { wsl = "gcc" }
 miniconda = { windows = "Anaconda.Miniconda3", macos = "miniconda" }
 
@@ -107,3 +108,17 @@ plannotator = { run = "curl -fsSL https://plannotator.ai/install.sh | bash", unl
 [post_install.macos]
 drop_code = { run = "nu setup.nu drop-code", unless = '["~/Applications/DropCode.app" "/Applications/DropCode.app"] | path expand | any { path exists }' }
 wallpaper = 'if ("~/Pictures/Wallpaper.jpg" | path expand | path exists) { let w = ($env.HOME | path join "Pictures/Wallpaper.jpg"); osascript -e $"tell application \"System Events\" to tell every desktop to set picture to POSIX file \"($w)\"" } else { print "Wallpaper.jpg not found in ~/Pictures, skipping (run `files` step first)" }'
+
+[post_install.linux]
+pnpm = { run = 'mkdir ~/.local/bin; if (which corepack | is-empty) { npm install --prefix ~/.local --global corepack } else { corepack enable --install-directory ~/.local/bin pnpm }', unless = 'which pnpm | is-not-empty' }
+agent_tools = { run = 'bash files/linux-agent-tools.sh golang-go rustc cargo build-essential pkg-config libsecret-1-dev git-lfs hyperfine xdotool python-is-python3 python3-venv python3-pip python3-pil dnsutils btop', unless = 'which apt-get | is-empty' }
+
+[post_install.linux.agent_defaults]
+ask = "let agents run without permission prompts on this machine?"
+
+[post_install.linux.agent_defaults.overlays]
+"files/agent/overlays/claude-settings.json" = "~/.claude/settings.json"
+"files/agent/overlays/codex-config.toml" = "~/.codex/config.toml"
+"files/agent/overlays/opencode.json" = "~/.config/opencode/opencode.json"
+# Codex skips symlinks when loading rules.
+"files/agent/devbox.rules" = "~/.codex/rules/devbox.rules"
