@@ -48,6 +48,10 @@ everything lives in `config.toml`, so swap in your own stuff there. a package in
 - **windows:** terminal, powertoys, autohotkey
 - **personal** (`--personal`): zotero, sioyek, etc., the stuff you wouldn't want on a work laptop
 
+## agent failure log
+
+on unix, `agent-failures summary` shows what's been failing for claude code, codex, opencode and orca workers over the last 7 days (`--days`). claude code records through hooks that the `failure_log` post-install step adds to `~/.claude/settings.json`; the rest is read from their own session files when you run the summary. the log is `~/.local/state/agent-failures/failures.jsonl`. secrets are redacted by pattern, so treat it as private anyway.
+
 ## what gets linked
 
 anything under `[files]` in `config.toml` gets symlinked to wherever it belongs on that platform, so editing the live config is editing the repo. if something's already there it gets moved to `~/.dev-backup/<timestamp>/` first, so you won't lose anything.
