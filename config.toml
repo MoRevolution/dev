@@ -91,7 +91,7 @@ vscode = { windows = "~/AppData/Roaming/Code/User", wsl = "~/.config/Code/User",
 
 [post_install.all]
 fnm_lts = { run = "fnm install --lts", unless = "fnm list | str contains lts-latest" }
-gh_auth = { run = "gh auth login", unless = "gh auth status" }
+gh_auth = { run = "gh auth login", unless = "gh auth status", interactive = true }
 plannotator_claude = { run = "if (which claude | is-not-empty) { claude plugin marketplace add backnotprop/plannotator; claude plugin install plannotator@plannotator } else { print 'claude CLI not found, skipping' }", unless = "claude plugin list | str contains plannotator@plannotator" }
 
 [post_install.windows]
@@ -101,7 +101,7 @@ ahk_startup = { run = 'powershell -Command "$WshShell = New-Object -ComObject WS
 
 [post_install.unix]
 tformula = { run = "npm install -g tformula --allow-scripts=node-pty --allow-scripts=sharp", unless = "which tformula | is-not-empty" }
-default_shell = { run = 'let p = (which nu | get 0.path); if $p not-in (open /etc/shells | lines) { $p | sudo tee -a /etc/shells }; chsh -s $p', unless = '$env.SHELL | str ends-with "/nu"', ask = "make nushell your default shell?" }
+default_shell = { run = 'let p = (which nu | get 0.path); if $p not-in (open /etc/shells | lines) { $p | sudo tee -a /etc/shells }; chsh -s $p', unless = '$env.SHELL | str ends-with "/nu"', ask = "make nushell your default shell?", interactive = true }
 plannotator = { run = "curl -fsSL https://plannotator.ai/install.sh | bash", unless = "which plannotator | is-not-empty" }
 
 [post_install.macos]

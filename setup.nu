@@ -224,9 +224,15 @@ def post-steps [cfg: record, platform: string] {
     | flatten
     | each {|s|
         if ($s.step | describe | str starts-with "record") {
-            { name: $s.name, run: $s.step.run, unless: ($s.step | get -o unless), ask: ($s.step | get -o ask) }
+            {
+                name: $s.name,
+                run: $s.step.run,
+                unless: ($s.step | get -o unless),
+                ask: ($s.step | get -o ask),
+                interactive: ($s.step | get -o interactive | default false),
+            }
         } else {
-            { name: $s.name, run: $s.step, unless: null, ask: null }
+            { name: $s.name, run: $s.step, unless: null, ask: null, interactive: false }
         }
     }
 }
@@ -446,13 +452,16 @@ def "main post-install" [
             print $"(ansi -e '1A')(char cr)(ansi erase_line)  (ansi dark_gray)○ ($name_padded) skipped(ansi reset)"
         } else {
             if $step.ask != null { print -n $"(ansi -e '1A')(char cr)(ansi erase_line)" }
-            # Overwrite the running line; if the step printed anything, the result lands below it
-            print $"  ◌ ($name_padded) running... " --no-newline
-            try {
-                nu -c $step.run
-                print $"(char cr)(ansi erase_line)  (ansi green)✓ ($name_padded) ok(ansi reset)"
-            } catch {
-                print $"(char cr)(ansi erase_line)  (ansi red)✗ ($name_padded) failed(ansi reset)"
+            print $"  ◌ ($name_padded) running..."
+            let ok = if $step.interactive {
+                try { nu -c $step.run; true } catch { false }
+            } else {
+                run-dimmed { ^nu -c $step.run }
+            }
+            if $ok {
+                print $"  (ansi green)✓ ($name_padded) ok(ansi reset)"
+            } else {
+                print $"  (ansi red)✗ ($name_padded) failed(ansi reset)"
             }
         }
     }
