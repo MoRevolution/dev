@@ -74,3 +74,7 @@ Parentheses or commas rather than em-dashes. Make low-consequence calls yourself
 For commit messages and PR descriptions, load the `git-writing` skill. Draft anything I'll post (a PR body, an issue, a message to someone) in chat for me to edit first. When you hand work to another agent, pass these preferences along in the brief, since it won't have them otherwise.
 
 For anything longer than a chat reply (READMEs, docs, notebook prose, notes), load the `writing-style` skill first.
+
+## Dev keys on motti-devbox
+
+Use `op://dev-agents/<lowercase-service>/password` for dev keys. For example, run a test with `env DAYTONA_API_KEY=op://dev-agents/daytona/password ~/.local/bin/dev-op run -- <test command>`. If the tool takes a key on stdin, pipe `~/.local/bin/dev-op read --no-newline op://dev-agents/daytona/password` directly into it. Never print, log, or commit a secret, or paste one into chat.
