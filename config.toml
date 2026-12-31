@@ -67,6 +67,7 @@ vscode = { windows = "~/AppData/Roaming/Code/User", wsl = "~/.config/Code/User",
 "files/opencode.nu" = { unix = "{nu}/opencode.nu" }
 "files/.zshrc" = { unix = "~/.zshrc" }
 "files/pdfpad.py" = { unix = "~/.local/bin/pdfpad" }
+"files/agent_failures.py" = { unix = "~/.local/bin/agent-failures" }
 "files/aerospace.toml" = { macos = "~/.config/aerospace/aerospace.toml" }
 "files/ghostty.config" = { macos = "~/.config/ghostty/config" }
 "files/Wallpaper.jpg" = { windows = "~/Pictures/Wallpaper.jpg", macos = "~/Pictures/Wallpaper.jpg" }
@@ -103,6 +104,7 @@ ahk_startup = { run = 'powershell -Command "$WshShell = New-Object -ComObject WS
 tformula = { run = "npm install -g tformula --allow-scripts=node-pty --allow-scripts=sharp", unless = "which tformula | is-not-empty" }
 default_shell = { run = 'let p = (which nu | get 0.path); if $p not-in (open /etc/shells | lines) { $p | sudo tee -a /etc/shells }; chsh -s $p', unless = '$env.SHELL | str ends-with "/nu"', ask = "make nushell your default shell?", interactive = true }
 plannotator = { run = "curl -fsSL https://plannotator.ai/install.sh | bash", unless = "which plannotator | is-not-empty" }
+failure_log = { run = "~/.local/bin/agent-failures install", unless = "~/.local/bin/agent-failures install --check", ask = "log agent failures (adds Claude Code hooks)?" }
 
 [post_install.macos]
 drop_code = { run = "nu setup.nu drop-code", unless = '["~/Applications/DropCode.app" "/Applications/DropCode.app"] | path expand | any { path exists }' }
